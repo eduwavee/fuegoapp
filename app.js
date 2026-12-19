@@ -53,7 +53,7 @@ const day=(k=dkey())=>S.docs['d-'+k]||{meals:[],workouts:[],water:0,fasts:[]};
 const chats=()=>S.docs.chat?.msgs||[];
 const lsLoad=()=>{try{return JSON.parse(localStorage.getItem(LS)||'{}')||{}}catch{return {}}};
 const lsSave=()=>{try{localStorage.setItem(LS,JSON.stringify(S.docs))}catch{}};
-function put(id,data){S.docs={...S.docs,[id]:data};lsSave();render()}
+function put(id,data){S.docs={...S.docs,[id]:data};lsSave();render();if(id==='profile'||id.startsWith('d-'))queuePush()}
 function syncNote(t){const el=$('#sync');el.hidden=!t;el.textContent=t||''}
 
 /* ---------- cálculos ---------- */
@@ -1049,6 +1049,84 @@ document.addEventListener('change',e=>{
 });
 
 /* ---------- arranque ---------- */
+/* --- 11. avisos con la app cerrada (Web Push + QStash) --- */
+const VAPID_PUB='BH-Dim2H4sYeChLQHpNxwum3ZnITsJEA0yCb7mx5rJjkbjssiCMgca9PVszV-1pFoVWIXik1xzsTapRvhljPXFw';
+const PUSHK='fuego.push';
+const pushCfg=()=>{try{return JSON.parse(ls(PUSHK,'')||'null')}catch{return null}};
+const pushSave=c=>lsSet(PUSHK,JSON.stringify(c));
+const canPush='serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
+const b64u=s=>{const r=atob((s+'='.repeat((4-s.length%4)%4)).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(r,c=>c.charCodeAt(0))};
+const PKINDS={fast:'Fin del ayuno',win:'Ventana: cuando abre y 30 min antes de cerrar',water:'Agua, dos veces en tu ventana',ci:'Check-in a las 21',wt:'Pesarte a las 8'};
+function wantedPushes(c){
+ const p=prof();if(!p)return [];
+ const P=persona(),f=fastInfo(),now=Date.now(),lim=now+26*36e5,out=[],K=c.kinds||{};
+ const at=(off,min)=>{const d=new Date();d.setDate(d.getDate()+off+Math.floor(min/1440));d.setHours(Math.floor(min%1440/60),min%60,0,0);return +d};
+ const add=(t,tag,body,url='./#hoy')=>{if(t>now+6e4&&t<lim)out.push({at:t,tag,title:P.n,body,url})};
+ const fastEnd=f.on?f.on+f.proto*36e5:0;
+ if(K.fast&&fastEnd)add(fastEnd,'fast',`¡Cumpliste tus ${f.proto} h de ayuno! Rompelo con proteína y anotalo.`,'./#comer');
+ const winLen=(24-f.proto)*60;
+ for(const off of [0,1]){
+  const dd=day(dkey(new Date(at(off,0))));
+  const open=at(off,f.ws),close=at(off,f.ws+winLen);
+  if(K.win){if(!(fastEnd&&Math.abs(fastEnd-open)<45*6e4))add(open,'win-open','Se abrió tu ventana de comida. Arrancá con proteína.','./#comer');add(close-30*6e4,'win-close','En 30 minutos cierra la cocina. ¿Llegaste a tu proteína?')}
+  if(K.water&&(dd.water||0)<8)[120,240].filter(m=>m<winLen-30).forEach((m,i)=>add(at(off,f.ws+m),'water'+i,'Tomá un vaso de agua. Si estás ayunando, con una pizca de sal.'));
+  if(K.ci&&!CIQ.every(q=>dd.ci?.[q[0]]))add(at(off,21*60),'ci','¿Cómo te fue hoy? Hacé el check-in, son 20 segundos.');
+  if(K.wt&&!dd.weight)add(at(off,8*60),'wt','Buen día. Pesate antes de desayunar, con el baño hecho.');
+ }
+ return out;
+}
+let pushT=null,pushBusy=false;
+function queuePush(){clearTimeout(pushT);pushT=setTimeout(syncPush,2500)}
+async function pushSub(){try{const reg=await navigator.serviceWorker.ready;return await reg.pushManager.getSubscription()}catch{return null}}
+async function pushPost(sub,add,cancel){
+ const r=await fetch('api/sync',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({sub:sub.toJSON(),add,cancel})});
+ if(!r.ok)throw r.status;return r.json();
+}
+async function syncPush(){
+ const c=pushCfg();if(!c?.on||!canPush||pushBusy)return;
+ pushBusy=true;
+ try{
+  const sub=await pushSub();if(!sub){c.err='perm';pushSave(c);return}
+  const want=new Map(wantedPushes(c).map(w=>[w.tag+'@'+w.at,w]));
+  const have=c.ids||{},now=Date.now();
+  for(const k of Object.keys(have))if(+k.split('@')[1]<now)delete have[k];
+  const add=[...want.keys()].filter(k=>!have[k]),cancel=Object.keys(have).filter(k=>!want.has(k));
+  if(add.length||cancel.length){
+   const j=await pushPost(sub,add.map(k=>want.get(k)),cancel.map(k=>have[k]));
+   cancel.forEach(k=>delete have[k]);add.forEach((k,i)=>{if(j.ids?.[i])have[k]=j.ids[i]});
+  }
+  c.ids=have;c.err=null;pushSave(c);
+ }catch(e){c.err=e===503||e===502?'config':'net';pushSave(c)}
+ finally{pushBusy=false;renderPush()}
+}
+function renderPush(){
+ const c=pushCfg(),on=!!c?.on,box=$('#push-kinds');if(!box)return;
+ const K=c?.kinds||{fast:true,win:true,water:true,ci:true,wt:true};
+ box.innerHTML=Object.entries(PKINDS).map(([k,l])=>`<label style="flex-direction:row;display:flex;align-items:center;gap:10px;color:var(--ink);font-size:15px;font-weight:600"><input type="checkbox" data-pk="${k}" ${K[k]?'checked':''} style="width:24px;min-height:24px;height:24px;flex:none">${l}</label>`).join('');
+ $('#b-push').textContent=on?'Apagar avisos':'Activar avisos';$('#b-push').className=on?'btn gh':'btn r';$('#b-push-test').hidden=!on;
+ const n=Object.keys(c?.ids||{}).length;
+ $('#push-msg').textContent=!canPush?(ios&&!standalone?'En iPhone primero agregá la app a la pantalla de inicio (Compartir → Agregar a inicio) y abrila desde ese ícono.':'Este navegador no permite avisos.')
+  :!on?'':c.err==='config'?'El servidor de avisos todavía no está configurado.':c.err==='perm'?'Se perdió el permiso de notificaciones. Tocá “Apagar” y volvé a activarlos.':c.err==='net'?'No pude hablar con el servidor de avisos. Reintento cuando vuelvas a abrir la app.':`Activados. ${n} ${n===1?'aviso programado':'avisos programados'} para las próximas 24 horas.`;
+}
+$('#b-push').addEventListener('click',async()=>{
+ const c=pushCfg();
+ if(c?.on){const ids=Object.values(c.ids||{});c.on=false;c.ids={};pushSave(c);renderPush();try{const sub=await pushSub();if(sub){if(ids.length)await pushPost(sub,[],ids);await sub.unsubscribe()}}catch{}toast('Avisos apagados.');return}
+ if(!canPush){renderPush();return}
+ const perm=await Notification.requestPermission();
+ if(perm!=='granted'){toast('Sin permiso no te puedo avisar. Habilitalo en los ajustes del navegador.');return}
+ try{const reg=await navigator.serviceWorker.ready;if(!await reg.pushManager.getSubscription())await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(VAPID_PUB)})}
+ catch{toast('No pude activar los avisos en este navegador.');return}
+ const kinds={};document.querySelectorAll('[data-pk]').forEach(i=>kinds[i.dataset.pk]=i.checked);
+ pushSave({on:true,kinds,ids:{}});await syncPush();
+ if(!pushCfg()?.err)toast('Avisos activados.');
+});
+$('#b-push-test').addEventListener('click',async()=>{
+ const sub=await pushSub();if(!sub){toast('Primero activá los avisos.');return}
+ try{await pushPost(sub,[{at:Date.now()+45e3,tag:'test',title:persona().n,body:'Prueba de aviso. Si ves esto, funciona. 🔥',url:'./#hoy'}],[]);toast('Te llega en menos de un minuto. Podés cerrar la app.')}
+ catch(e){toast(e===503||e===502?'El servidor de avisos todavía no está configurado.':'No pude programar la prueba.')}
+});
+document.addEventListener('change',e=>{const k=e.target.dataset?.pk;if(!k)return;const c=pushCfg()||{kinds:{fast:true,win:true,water:true,ci:true,wt:true},ids:{}};c.kinds={...(c.kinds||{}),[k]:e.target.checked};pushSave(c);queuePush()});
+
 S.mode='local';S.docs=lsLoad();
 try{navigator.storage?.persist?.()}catch{}
 addEventListener('storage',e=>{if(e.key===LS){S.docs=lsLoad();render()}});
@@ -1091,6 +1169,6 @@ $('#b-install').addEventListener('click',async()=>{
 });
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 setInterval(()=>{if(!document.hidden)renderHero()},30000);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)render()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){render();queuePush()}});
 const ro=new ResizeObserver(()=>drawW());ro.observe($('#wbox'));
-updateAI();route();
+updateAI();route();renderPush();syncPush();
