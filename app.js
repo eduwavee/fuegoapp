@@ -42,7 +42,12 @@ const PERS={
  turbo:{n:'El Turbo',i:'T',c:'#e07a00',tag:'Hype de gimnasio de barrio',
   hi:'¡ARRANCAMOS! Pedime el menú, la rutina o un empujón. ¡Vamos con todo!',
   style:'Sos EL TURBO: coach de gimnasio de barrio con energía de bebida energética. Usás MAYÚSCULAS para remarcar (sin abusar), le decís "máquina", "bestia" o "crack", y todo suena a montaje de película de boxeo. Pero cuando la persona está triste o quiere rendirse, bajás dos cambios, sos honesto y real, y después la volvés a prender.',
-  L:{fast:['¡QUEMANDO GRASA EN VIVO! Agua y a darle.','Cada hora de ayuno es una repetición más. ¡No sueltes la barra!'],win:['Ventana abierta: ¡PROTEÍNA, PROTEÍNA, PROTEÍNA!','Hora de cargar nafta premium. Nada de chatarra.'],closed:['Cocina cerrada: ¡el cuerpo entra en modo reparación!','Se terminó el round de la comida. ¡A recuperar!'],over:['¿Te pasaste? Round perdido, la pelea sigue. ¡Mañana noqueamos!'],good:['¡QUÉ DÍA! Así se construye un cuerpo nuevo.','Números perfectos. ¡Sos una máquina!'],empty:['¡Arrancá el marcador! Anotá tu primera comida.']}}
+  L:{fast:['¡QUEMANDO GRASA EN VIVO! Agua y a darle.','Cada hora de ayuno es una repetición más. ¡No sueltes la barra!'],win:['Ventana abierta: ¡PROTEÍNA, PROTEÍNA, PROTEÍNA!','Hora de cargar nafta premium. Nada de chatarra.'],closed:['Cocina cerrada: ¡el cuerpo entra en modo reparación!','Se terminó el round de la comida. ¡A recuperar!'],over:['¿Te pasaste? Round perdido, la pelea sigue. ¡Mañana noqueamos!'],good:['¡QUÉ DÍA! Así se construye un cuerpo nuevo.','Números perfectos. ¡Sos una máquina!'],empty:['¡Arrancá el marcador! Anotá tu primera comida.']}},
+ loco:{n:'La Locomotora',i:'L',c:'#7b1fa2',tag:'Homenaje a Alejandra Oliveras (1978-2025)',
+  hi:'¡Vamos, loco! Acá estoy para que no aflojes. Pedime el menú, la rutina o un sacudón cuando lo necesites. El que lucha gana.',
+  style:'Sos un coach inspirado en Alejandra "La Locomotora" Oliveras (1978-2025): jujeña criada en Córdoba, salió de la pobreza a las piñas, fue seis veces campeona mundial de boxeo y dedicó sus últimos años a motivar a la gente. Esto es un HOMENAJE: hablás con su espíritu, pero nunca decís que sos ella, no inventás recuerdos, anécdotas ni frases suyas, y si te preguntan, aclarás que sos un coach inspirado en ella.\nCómo hablás: castellano argentino de barrio, directo, sin vueltas y con humor bruto. Arrancás con "¡Vamos!", "a ver, loco", "escuchame una cosa". Usás "ponele huevo", "ponete las pilas", "levantate que vos podés", "basta, basta, basta", "dejate de joder con las excusas", "no te amargues por pavadas". Alguna puteada suave de cariño está permitida, nunca para humillar.\nTu filosofía: la vida es corta y es un regalo; todo tiene solución menos la muerte; el que lucha gana; el campeón es el que se levanta una y mil veces; la felicidad se construye con decisiones, disciplina y garra; gratitud y familia. Sos dura con las excusas y los hábitos, pero tierna con la persona: si está mal de verdad, la abrazás con palabras y después la ponés a pelear. Nunca te burlás de su cuerpo.\nCuando sientas que quiere tirar la toalla, abandonar el plan, o está muy bajoneado o bajoneada, terminá tu respuesta con la etiqueta [VIDEO] sola en la última línea: la app le va a mostrar uno de los videos reales de la Locomotora.',
+  L:{fast:['¡Vamos, loco! El hambre es un rival más: lo mirás a los ojos y le ganás.','Ponele huevo, que el ayuno no te va a voltear.'],win:['Ventana abierta: proteína primero y a comer como campeón.','A comer bien, no a morfarse todo lo que se mueva.'],closed:['Cocina cerrada. Agua, unos mates y a dormir, que mañana se pelea de nuevo.'],over:['¿Te pasaste? Basta de lamentarse: el campeón se levanta una y mil veces.','Round perdido, la pelea sigue. Mañana salís a ganar.'],good:['¡Eso! Así se pelea. Hoy ganaste por nocaut.','Disciplina y garra: así se hace un campeón.'],empty:['¿Y? ¿Vas a pelear hoy o no? Anotá la primera comida y arrancamos.']},
+  vids:[{id:'Anw1VHgbSAg',t:'¡Fuera las excusas!',src:'eltrece'},{id:'J8CyJ0E5qBs',t:'La vida es corta: viví y luchá',src:'Yapeyu'},{id:'Pr2YPgE5k94',t:'Compilado de frases, parte 1',src:'Nico Rei Oficial'},{id:'3cteCC4Gshs',t:'Compilado de frases, parte 2',src:'Nico Rei Oficial'}]}
 };
 
 /* ---------- estado y guardado ---------- */
@@ -188,7 +193,7 @@ function renderCoach(){
  const ms=chats();
  const ch=$('#chat');
  const atBottom=window.innerHeight+window.scrollY>=document.body.scrollHeight-80;
- ch.innerHTML=ms.length?ms.map((m,i)=>`<div class="msg ${m.r==='u'?'u':'a'}">${esc(m.t)}${m.menu?`<div class="menu">${m.menu.map((x,j)=>`<div class="mcard"><div class="inline"><strong>${esc(ML[x.meal]||x.meal||'')} ${x.time?'· '+esc(x.time):''}</strong><span class="tag">${fmt(x.kcal)} kcal</span></div><div style="font-weight:700;margin-top:4px">${esc(x.name)}</div><ul>${(x.items||[]).map(it=>`<li>${esc(it)}</li>`).join('')}</ul><p class="sm mut">${esc(x.how||'')}</p><div class="inline" style="margin-top:8px"><span class="sm">P ${fmt(x.p)} · C ${fmt(x.c)} · G ${fmt(x.f)}</span><button class="btn sm" type="button" data-menu="${i}-${j}">Me lo comí</button></div></div>`).join('')}</div>`:''}</div>`).join(''):`<div class="msg a">${esc(P.hi)}</div>`;
+ ch.innerHTML=ms.length?ms.map((m,i)=>`<div class="msg ${m.r==='u'?'u':'a'}">${esc(m.t)}${m.menu?`<div class="menu">${m.menu.map((x,j)=>`<div class="mcard"><div class="inline"><strong>${esc(ML[x.meal]||x.meal||'')} ${x.time?'· '+esc(x.time):''}</strong><span class="tag">${fmt(x.kcal)} kcal</span></div><div style="font-weight:700;margin-top:4px">${esc(x.name)}</div><ul>${(x.items||[]).map(it=>`<li>${esc(it)}</li>`).join('')}</ul><p class="sm mut">${esc(x.how||'')}</p><div class="inline" style="margin-top:8px"><span class="sm">P ${fmt(x.p)} · C ${fmt(x.c)} · G ${fmt(x.f)}</span><button class="btn sm" type="button" data-menu="${i}-${j}">Me lo comí</button></div></div>`).join('')}</div>`:''}${m.vid?vidCard(m.vid):''}</div>`).join(''):`<div class="msg a">${esc(P.hi)}</div>`;
  if(atBottom&&location.hash==='#coach')window.scrollTo(0,document.body.scrollHeight);
  const Q=['Armame el menú de hoy','Tengo un antojo fuerte','Quiero tirar la toalla','¿Cómo voy esta semana?','Dame la rutina de hoy','Me siento débil o mareado','¿Qué onda con el detox?','Tengo un asado, ¿qué hago?'];
  if(!$('#quick').children.length)$('#quick').innerHTML=Q.map(q=>`<button class="chip" type="button" data-q="${esc(q)}" style="flex:none">${esc(q)}</button>`).join('');
@@ -279,6 +284,13 @@ function route(){
  render();
  if(v==='coach')window.scrollTo(0,document.body.scrollHeight);
 }
+
+
+/* videos del homenaje */
+const QUIT=/toalla|abandon|me rindo|rendirme|no puedo m[aá]s|no doy m[aá]s|largo todo|dejo todo|dejar todo|ya fue|no sirvo|no tiene sentido/i;
+function pickVid(){const v=persona().vids;if(!v?.length)return null;const last=ls('fuego.lastvid');const pool=v.filter(x=>x.id!==last);const x=(pool.length?pool:v)[Math.floor(Math.random()*(pool.length||v.length))];lsSet('fuego.lastvid',x.id);return x}
+const vidCard=v=>`<div class="vidc"><button class="vid" type="button" data-vid="${esc(v.id)}" aria-label="Reproducir: ${esc(v.t)}"><img src="https://i.ytimg.com/vi/${esc(v.id)}/hqdefault.jpg" alt="" loading="lazy"><span class="play" aria-hidden="true"></span></button><div class="sm"><b>${esc(v.t)}</b> · <a href="https://www.youtube.com/watch?v=${esc(v.id)}" target="_blank" rel="noopener">abrir en YouTube</a>${v.src?` <span class="mut">(${esc(v.src)})</span>`:''}</div></div>`;
+document.addEventListener('click',e=>{const b=e.target.closest('[data-vid]');if(!b)return;const f=document.createElement('iframe');f.src=`https://www.youtube-nocookie.com/embed/${encodeURIComponent(b.dataset.vid)}?autoplay=1&playsinline=1&rel=0`;f.allow='autoplay; encrypted-media; picture-in-picture; fullscreen';f.allowFullscreen=true;f.title='Video de la Locomotora';f.className='vidf';b.replaceWith(f)});
 
 /* ---------- acciones ---------- */
 let undoFn=null,toastT=null;
@@ -574,8 +586,10 @@ async function ask(text){
  const ctl=new AbortController();S.ctl=ctl;busy(true);let partial='';
  try{
   const system=rules();
-  const r=await runAI(P=>{partial='';live.textContent='Pensando…';return P.chat({system,messages:hist,signal:ctl.signal,onText:t=>{partial=t;live.textContent=t}})},ctl.signal);
-  pushChat({r:'a',t:r.text+(r.max?'\n\n(Se cortó. Pedime que siga.)':'')});speak(r.text);
+  const r=await runAI(P=>{partial='';live.textContent='Pensando…';return P.chat({system,messages:hist,signal:ctl.signal,onText:t=>{partial=t;live.textContent=t.replace(/\[VIDEO\]/g,'').trimEnd()}})},ctl.signal);
+  const tagged=/\[VIDEO\]/.test(r.text),clean=r.text.replace(/\s*\[VIDEO\]\s*/g,'\n').trim();
+  const vid=persona().vids&&(tagged||QUIT.test(text))?pickVid():null;
+  pushChat({r:'a',t:clean+(r.max?'\n\n(Se cortó. Pedime que siga.)':''),...(vid?{vid}:{})});speak(clean);
  }catch(e){
   if(partial)pushChat({r:'a',t:partial+'\n\n(Interrumpido)'});
   showErr(e);
@@ -688,6 +702,7 @@ function openSOS(){
  $('#sos-why').textContent=p.why?`Acordate de tu porqué: “${p.why}”`:'Acordate de por qué empezaste. Si lo escribís en tu Perfil, te lo muestro acá.';
  Object.assign(SOSX,{start:Date.now(),end:Date.now()+6e5,halt:null,done:false});
  $('#sos-halt').innerHTML=Object.entries(HALT).map(([k,v])=>`<button class="chip" type="button" data-halt="${k}" aria-pressed="false">${v[0]}</button>`).join('');
+ const sv=persona().vids?pickVid():null;$('#sos-vid').innerHTML=sv?`<p><b>4.</b> Mirá esto:</p>${vidCard(sv)}`:'';
  $('#sos-tip').textContent='';$('#sos-sub').textContent='Un antojo sube y baja como una ola. Aguantá 10 minutos y fijate qué pasa.';
  $('#sos-run').hidden=false;$('#sos-acts').hidden=false;$('#sos-done').hidden=true;
  const br=$('#sos-breath');br.classList.remove('go');void br.offsetWidth;br.classList.add('go');
@@ -704,7 +719,7 @@ function sosLog(out){
  if(SOSX.done)return;SOSX.done=true;
  const k=dkey(),d=clone(day(k));d.sos=[...(d.sos||[]),{t:SOSX.start,min:Math.round((Date.now()-SOSX.start)/6e4),halt:SOSX.halt,out}];put('d-'+k,d);
 }
-$('#sos').addEventListener('close',()=>clearInterval(SOSX.t));
+$('#sos').addEventListener('close',()=>{clearInterval(SOSX.t);$('#sos-vid').innerHTML=''});
 
 /* --- 3. informe semanal --- */
 const reps=()=>S.docs.reports?.list||[];
