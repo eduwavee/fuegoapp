@@ -2,7 +2,7 @@
   "name": "Fuego: calorías, ayuno y coach",
   "short_name": "Fuego",
   "description": "Contador de calorías, ayuno intermitente y coach con IA.",
-  "lang": "es-MX",
+  "lang": "es-AR",
   "id": "./",
   "start_url": "./#hoy",
   "scope": "./",
