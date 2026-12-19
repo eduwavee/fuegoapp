@@ -17,6 +17,7 @@
     {"src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
   ],
   "shortcuts": [
+    {"name": "SOS antojo", "url": "./#sos"},
     {"name": "Registrar comida", "url": "./#comer"},
     {"name": "Hablar con mi coach", "url": "./#coach"}
   ]

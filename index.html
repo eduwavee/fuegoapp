@@ -153,6 +153,73 @@ nav a[aria-current=page]{background:#fff;color:var(--red2)}
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 12px 10px 18px;border-radius:999px;display:flex;gap:12px;align-items:center;z-index:9;max-width:calc(100% - 32px);box-shadow:0 8px 24px rgba(0,0,0,.25)}
 #toast button{background:var(--yel);color:#151413;border:0;border-radius:99px;min-height:36px;padding:0 14px;font-weight:700}
 
+
+/* extras */
+.btn.sos{background:#fff;color:var(--red2)}
+.ci{display:grid;gap:12px;margin-top:12px}
+.ci-row{display:grid;grid-template-columns:70px minmax(0,1fr);align-items:center;gap:4px 8px}
+.ci-row>span{font-weight:700;font-size:15px}
+.seg{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+.seg button{min-height:40px;border-radius:10px;border:2px solid var(--line);background:var(--bg);color:var(--ink);font-weight:800}
+.seg button[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff}
+.ci-ends{grid-column:2;display:flex;justify-content:space-between;font-size:12px;color:var(--mut)}
+dialog{border:0;border-radius:24px;padding:0;width:min(560px,calc(100% - 24px));max-height:calc(100dvh - 24px);background:var(--bg);color:var(--ink);overflow:auto}
+dialog::backdrop{background:rgba(0,0,0,.6)}
+.dlg{padding:20px;display:grid;gap:12px}
+.dlg-h{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.x.w{color:#fff}
+.sos-top{background:var(--red);color:#fff;padding:18px 20px 22px;text-align:center}
+.sos-top .dlg-h{text-align:left}
+.breath{position:relative;width:150px;height:150px;margin:10px auto 6px;display:grid;place-items:center;font-weight:800;font-size:18px}
+.breath::before{content:'';position:absolute;inset:0;border-radius:50%;background:rgba(255,255,255,.25);box-shadow:0 0 0 3px rgba(255,255,255,.5);transform:scale(.7)}
+@media(prefers-reduced-motion:no-preference){.breath.go::before{animation:breath 10s ease-in-out infinite}}
+@keyframes breath{0%{transform:scale(.62)}40%{transform:scale(1)}100%{transform:scale(.62)}}
+.breath span{position:relative}
+.sos-clock{font-stretch:68%;font-weight:900;font-size:56px;line-height:1}
+#scan-v{width:100%;aspect-ratio:4/3;object-fit:cover;background:#000;border-radius:16px;display:block}
+.scanbox{position:relative}
+.scanbox::after{content:'';position:absolute;left:12%;right:12%;top:50%;height:3px;background:var(--red);box-shadow:0 0 12px var(--red)}
+.scanc{margin-top:14px;box-shadow:inset 0 0 0 2px var(--red)}
+.cols.c4{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:8px}
+.rep-t{font-stretch:72%;font-weight:900;font-size:26px;line-height:1.05;margin:6px 0 8px}
+.rep-h{font-weight:800;margin-top:12px}
+.card ul{margin:6px 0 0;padding-left:20px}
+.goalbox{margin-top:14px;background:var(--yel);color:#151413;border-radius:14px;padding:12px 14px}
+.goalbox span{display:block;font-size:13px;font-weight:700}
+.tbl{width:100%;border-collapse:collapse;margin-top:12px;font-variant-numeric:tabular-nums}
+.tbl th,.tbl td{text-align:right;padding:8px 4px;border-bottom:1px solid var(--line)}
+.tbl th:first-child,.tbl td:first-child{text-align:left}
+.tbl th{font-size:13px;color:var(--mut)}
+.tbl .good{color:var(--ok);font-weight:800}
+.ph{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px;margin-top:8px}
+.cmp{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px}
+.ph figure,.cmp figure{margin:0;position:relative}
+.ph img,.cmp img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:12px;display:block;background:var(--line)}
+figcaption{font-size:12px;color:var(--mut);margin-top:2px}
+.ph-x{position:absolute;top:4px;right:4px;width:36px;height:36px;background:rgba(0,0,0,.55);color:#fff;font-size:20px}
+.chk{display:flex;gap:10px;align-items:center;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:8px 0;color:var(--ink);min-height:44px}
+.chk i{width:24px;height:24px;border:2px solid var(--ink);border-radius:7px;flex:none;display:grid;place-items:center;font-style:normal}
+.chk[aria-pressed=true] i{background:var(--ok);border-color:var(--ok)}
+.chk[aria-pressed=true] i::after{content:'✓';color:#fff;font-weight:900;font-size:15px}
+.chk[aria-pressed=true] span{text-decoration:line-through;color:var(--mut)}
+.chk small{margin-left:auto;color:var(--mut);white-space:nowrap}
+details.pday{background:var(--bg);border-radius:16px;padding:12px 14px;margin-top:10px;border:2px solid var(--line)}
+details.pday.today{border-color:var(--red)}
+details.pday summary .mut{white-space:nowrap}
+details.pday summary{cursor:pointer;font-weight:800;display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:36px}
+details.pday summary::-webkit-details-marker{display:none}
+details.pday summary::after{content:'+';font-size:22px;color:var(--mut)}
+details.pday[open] summary::after{content:'−'}
+.exr{display:grid;grid-template-columns:44px minmax(0,1fr) 86px;gap:8px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.exr .chk{border:0;padding:0;width:44px;justify-content:center}
+.exr input{min-height:40px;padding:6px 8px;text-align:right}
+.exr small{display:block;color:var(--mut);font-size:13px}
+.sec{margin-top:16px;font-weight:800;border-bottom:3px solid var(--ink);padding-bottom:4px}
+.mic[aria-pressed=true]{background:var(--red);color:#fff}
+.mic svg{width:22px;height:22px}
+.tts{background:transparent;color:var(--bg);box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--bg) 40%,transparent)}
+.tts[aria-pressed=true]{background:var(--bg);color:var(--ink)}
+@media(max-width:760px){.cols.c4{grid-template-columns:repeat(2,minmax(0,1fr))}.exr{grid-template-columns:40px minmax(0,1fr) 74px}}
 @media(max-width:900px){.grid2{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:760px){
  .hero .wrap{grid-template-columns:minmax(0,1fr)}
@@ -212,6 +279,7 @@ nav a[aria-current=page]{background:#fff;color:var(--red2)}
     <div class="macros" id="macros"></div>
     <div class="water" id="water" aria-label="Vasos de agua"></div>
     <div class="bubble"><div class="av" id="b-av">J</div><div><small id="b-name">La Jefa dice</small><p id="b-line">…</p></div></div>
+    <div class="inline" style="margin-top:14px;align-items:center"><button class="btn sos" id="b-sos" type="button" data-act="sos">SOS antojo</button><span class="sm" style="opacity:.9">10 minutos para que se te pase</span></div>
    </div>
   </div>
  </div>
@@ -225,6 +293,16 @@ nav a[aria-current=page]{background:#fff;color:var(--red2)}
     <h3>Primero, contame de vos</h3>
     <p style="margin:8px 0 14px">Con tu peso, estatura, edad y actividad calculo tu meta diaria, tu proteína y tu ventana de ayuno.</p>
     <a class="btn r" href="#perfil">Completar mi perfil</a>
+   </div>
+   <div class="card" id="rep-nudge" hidden>
+    <h3>Tu informe semanal</h3>
+    <p style="margin:8px 0 14px">Terminó la semana. Tu coach la repasa con tus números y te deja un objetivo para la próxima.</p>
+    <button class="btn r aib" type="button" data-act="rep">Pedir mi informe</button>
+   </div>
+   <div class="card">
+    <div class="inline" style="justify-content:space-between;align-items:center"><h3>Check-in de hoy</h3><span class="sm mut" id="ci-st"></span></div>
+    <p class="sm mut" style="margin-top:4px">20 segundos. Tu coach lo usa para entender tus días.</p>
+    <div class="ci" id="ci"></div>
    </div>
    <div class="card">
     <h3>Peso de hoy</h3>
@@ -252,6 +330,8 @@ nav a[aria-current=page]{background:#fff;color:var(--red2)}
  <div class="band"><div class="wrap grid2">
   <div>
    <label for="q">Buscar alimento<input type="search" id="q" placeholder="Pollo, milanesa, palta, empanada…" autocomplete="off"></label>
+   <div class="inline" style="margin-top:10px"><button class="btn gh" type="button" data-act="scan"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 7V4h3M18 4h3v3M21 17v3h-3M6 20H3v-3M7 8v8M10 8v8M13 8v8M16 8v8"/></svg>Escanear código de barras</button></div>
+   <div id="scan-res"></div>
    <div class="res" id="results"></div>
    <h3 style="margin-top:28px">Recientes</h3>
    <div class="res" id="recent"></div>
@@ -278,8 +358,18 @@ nav a[aria-current=page]{background:#fff;color:var(--red2)}
     </div>
     <button class="btn" id="b-man" type="button" style="margin-top:12px">Agregar</button>
    </div>
+   <div class="card">
+    <h3>Mis combos</h3>
+    <p class="sm mut" style="margin:6px 0 4px">Guardá lo que comés seguido (tu desayuno, tu vianda) y cargalo con un toque.</p>
+    <div class="res" id="combos"></div>
+    <div id="cb-new"></div>
+   </div>
   </div>
  </div></div>
+ <div class="band" style="padding-top:0"><div class="wrap"><div class="card">
+  <div class="inline" style="justify-content:space-between;align-items:center"><div style="flex:1 1 300px"><h3>Menú de la semana y lista del súper</h3><p class="sm mut" style="margin-top:4px">Tu coach arma 7 días que cuadran con tu meta, repitiendo ingredientes para que la compra salga corta y barata.</p></div><button class="btn r aib" type="button" data-act="week">Armar mi semana</button></div>
+  <div id="week"></div>
+ </div></div></div>
 </section>
 
 <!-- COACH -->
@@ -289,6 +379,7 @@ nav a[aria-current=page]{background:#fff;color:var(--red2)}
    <div class="av" id="c-av">J</div>
    <div><h2 id="c-name">La Jefa</h2><p id="c-tag" style="opacity:.8"></p></div>
    <div class="pers" id="pers" aria-label="Elegir coach"></div>
+   <button class="btn sm tts" type="button" id="b-tts" aria-pressed="false" hidden>Leer respuestas en voz alta</button>
   </div>
  </div>
  <div class="band" style="min-height:50vh">
@@ -300,6 +391,7 @@ nav a[aria-current=page]{background:#fff;color:var(--red2)}
    <div class="chips scroll" id="quick" style="flex-wrap:nowrap"></div>
    <form id="f-chat">
     <label for="msg" style="flex:1"><span hidden>Mensaje</span><textarea id="msg" placeholder="Escribile a tu coach…" rows="1"></textarea></label>
+    <button class="btn gh mic" id="b-mic" type="button" aria-pressed="false" aria-label="Hablarle con la voz" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
     <button class="btn r" id="b-send" type="submit">Enviar</button>
     <button class="btn gh" id="b-stop" type="button" hidden>Parar</button>
    </form>
@@ -334,6 +426,18 @@ nav a[aria-current=page]{background:#fff;color:var(--red2)}
    </div>
   </div>
  </div></div>
+ <div class="band" style="padding-top:0"><div class="wrap"><div class="card">
+  <h3>Plan de la semana</h3>
+  <p class="sm mut" style="margin:4px 0 12px">Elegí qué días entrenás y tu coach arma la rutina. Marcá lo que hacés y la app te sube el peso de a poco.</p>
+  <div class="chips" id="pl-days" role="group" aria-label="Días de entreno"></div>
+  <div class="cols" style="margin-top:12px">
+   <label for="pl-place">Dónde<select id="pl-place"><option value="gym">Gimnasio</option><option value="mancuernas">Casa con mancuernas</option><option value="casa">Casa sin equipo</option><option value="plaza">Plaza o aire libre</option></select></label>
+   <label for="pl-lvl">Nivel<select id="pl-lvl"><option value="principiante">Principiante</option><option value="intermedio">Intermedio</option><option value="avanzado">Avanzado</option></select></label>
+   <label for="pl-min">Minutos por día<input id="pl-min" type="number" inputmode="numeric" min="15" max="120" value="45"></label>
+  </div>
+  <button class="btn r aib" type="button" data-act="plan" style="margin-top:12px" id="b-plan">Armar plan con el coach</button>
+  <div id="plan"></div>
+ </div></div></div>
 </section>
 
 <!-- PROGRESO -->
@@ -342,7 +446,33 @@ nav a[aria-current=page]{background:#fff;color:var(--red2)}
   <h2 id="pg-title">Tu progreso</h2>
   <div class="figs" id="pg-figs" style="margin-top:20px"></div>
   <h3 style="margin-top:36px">Peso</h3>
-  <div id="wbox" style="margin-top:8px"><svg id="wchart" role="img" aria-label="Gráfica de peso"></svg></div>
+  <p class="sm mut" style="margin-top:4px">La línea gruesa es tu tendencia: suaviza los saltos de agua y sal del día a día. Los puntos son cada pesaje.</p>
+  <div id="wbox" style="margin-top:8px"><svg id="wchart" role="img" aria-label="Gráfica de peso con tendencia"></svg></div>
+  <div class="grid2" style="margin-top:36px">
+   <div class="card"><div class="inline" style="justify-content:space-between;align-items:center"><h3>Informe semanal del coach</h3><button class="btn r sm aib" type="button" data-act="rep">Pedir informe</button></div><div id="rep" style="margin-top:8px"></div></div>
+   <div class="card"><h3>Tus patrones</h3><div id="pat" style="margin-top:8px"></div></div>
+  </div>
+  <div class="grid2" style="margin-top:20px">
+   <div class="card">
+    <h3>Medidas</h3>
+    <p class="sm mut" style="margin:4px 0 10px">Una vez por semana, misma hora. A veces la balanza se queda quieta y la cintura baja igual.</p>
+    <div class="cols" style="grid-template-columns:repeat(auto-fit,minmax(96px,1fr))">
+     <label for="ms-waist">Cintura cm<input id="ms-waist" type="number" inputmode="decimal" step="0.5"></label>
+     <label for="ms-hip">Cadera cm<input id="ms-hip" type="number" inputmode="decimal" step="0.5"></label>
+     <label for="ms-chest">Pecho cm<input id="ms-chest" type="number" inputmode="decimal" step="0.5"></label>
+     <label for="ms-arm">Brazo cm<input id="ms-arm" type="number" inputmode="decimal" step="0.5"></label>
+     <label for="ms-thigh">Muslo cm<input id="ms-thigh" type="number" inputmode="decimal" step="0.5"></label>
+    </div>
+    <button class="btn" type="button" data-act="meas" style="margin-top:12px">Guardar medidas</button>
+    <div id="meas"></div>
+   </div>
+   <div class="card">
+    <h3>Fotos de progreso</h3>
+    <p class="sm mut" style="margin:4px 0 10px">Quedan solo en este teléfono y no entran en el respaldo.</p>
+    <label for="ph-in" class="btn" style="display:inline-flex;color:var(--bg)">Sacar o subir foto<input type="file" id="ph-in" accept="image/*" hidden></label>
+    <div id="ph"></div>
+   </div>
+  </div>
   <div class="grid2" style="margin-top:36px">
    <div><h3>Calorías, últimos 14 días</h3><p class="sm mut" style="margin:4px 0 12px">La raya roja es tu meta del día.</p><div class="bars" id="pg-bars"></div></div>
    <div><h3>Ayunos, últimos 14 días</h3><p class="sm mut" style="margin:4px 0 12px">Horas del ayuno más largo que cerraste cada día.</p><div class="bars" id="pg-fasts"></div></div>
@@ -408,6 +538,35 @@ nav a[aria-current=page]{background:#fff;color:var(--red2)}
  </div></div>
 </section>
 </main>
+
+<dialog id="sos" aria-labelledby="sos-t">
+ <div class="sos-top">
+  <div class="dlg-h"><h2 id="sos-t">SOS antojo</h2><button class="x w" type="button" data-close="sos" aria-label="Cerrar">×</button></div>
+  <div class="breath" id="sos-breath"><span id="sos-br">Inhalá</span></div>
+  <div class="sos-clock" id="sos-clock" role="timer">10:00</div>
+  <p class="sm" id="sos-sub">Un antojo sube y baja como una ola. Aguantá 10 minutos y fijate qué pasa.</p>
+ </div>
+ <div class="dlg">
+  <div id="sos-run" style="display:grid;gap:10px">
+   <p><b>1.</b> Tomá un vaso grande de agua, un té o unos mates.</p>
+   <p><b>2.</b> ¿Qué es esto en realidad?</p>
+   <div class="chips" id="sos-halt"></div>
+   <p class="sm" id="sos-tip" aria-live="polite"></p>
+   <p><b>3.</b> <span id="sos-why"></span></p>
+  </div>
+  <div id="sos-done" hidden style="display:grid;gap:12px"><p id="sos-msg" style="font-size:18px;font-weight:600"></p><button class="btn" type="button" data-close="sos">Cerrar</button></div>
+  <div class="inline" id="sos-acts"><button class="btn r" type="button" data-sos="paso">Ya se me pasó</button><button class="btn gh" type="button" data-sos="comi">Igual voy a comer</button><button class="btn gh" type="button" data-sos="coach">Hablar con mi coach</button></div>
+ </div>
+</dialog>
+
+<dialog id="scan" aria-labelledby="scan-t">
+ <div class="dlg">
+  <div class="dlg-h"><h3 id="scan-t">Escanear código</h3><button class="x" type="button" data-close="scan" aria-label="Cerrar">×</button></div>
+  <div class="scanbox"><video id="scan-v" playsinline muted></video></div>
+  <p class="sm" id="scan-msg" aria-live="polite">Abriendo la cámara…</p>
+  <form class="inline" id="f-code"><label for="scan-code">O escribí el número<input id="scan-code" inputmode="numeric" autocomplete="off" placeholder="7790…"></label><button class="btn" type="submit">Buscar</button></form>
+ </div>
+</dialog>
 
 <div id="toast" hidden><span id="toast-t"></span><button type="button" id="toast-b" hidden>Deshacer</button></div>
 

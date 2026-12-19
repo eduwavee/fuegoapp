@@ -25,3 +25,16 @@ python3 -m http.server 8765
 y abre http://localhost:8765
 
 `version-claude/` es la versión que corre como artefacto dentro de Claude.
+
+## Novedades
+
+- **SOS antojo:** 10 minutos con respiración guiada, la pregunta HALT y tu porqué. También como atajo del ícono de la app.
+- **Check-in diario:** ánimo, sueño, hambre y energía; el coach los usa y Progreso muestra tus patrones.
+- **Informe semanal del coach** con un objetivo concreto para la semana siguiente.
+- **Peso con tendencia** (media móvil exponencial) y ritmo por semana.
+- **Escáner de código de barras** con datos de Open Food Facts (editables antes de agregar).
+- **Combos:** guardá comidas que repetís y cargalas con un toque.
+- **Voz:** dictale al coach y, si querés, que te lea las respuestas.
+- **Medidas y fotos de progreso** (las fotos quedan solo en el teléfono).
+- **Plan de entreno semanal** con progresión de carga.
+- **Menú de la semana y lista del súper** para compartir.

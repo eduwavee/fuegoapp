@@ -1,7 +1,7 @@
 // Fuego service worker: la app funciona sin internet; el coach necesita conexión.
-const V = 'fuego-v3';
+const V = 'fuego-v4';
 const SHELL = ['./', './index.html', './app.js', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/maskable-512.png', './icons/apple-touch-icon.png'];
-const CDN = ['fonts.googleapis.com', 'fonts.gstatic.com', 'cdn.jsdelivr.net'];
+const CDN = ['fonts.googleapis.com', 'fonts.gstatic.com', 'cdn.jsdelivr.net', 'fastly.jsdelivr.net'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(V).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
@@ -30,5 +30,5 @@ self.addEventListener('fetch', e => {
       return res;
     })));
   }
-  // api.anthropic.com y lo demás: directo a la red, sin caché.
+  // Open Food Facts, api.anthropic.com y lo demás: directo a la red, sin caché.
 });
