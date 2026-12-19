@@ -1,0 +1,23 @@
+{
+  "name": "Fuego: calorías, ayuno y coach",
+  "short_name": "Fuego",
+  "description": "Contador de calorías, ayuno intermitente y coach con IA.",
+  "lang": "es-MX",
+  "id": "./",
+  "start_url": "./#hoy",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#e5432a",
+  "theme_color": "#e5432a",
+  "categories": ["health", "fitness", "food"],
+  "icons": [
+    {"src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ],
+  "shortcuts": [
+    {"name": "Registrar comida", "url": "./#comer"},
+    {"name": "Hablar con mi coach", "url": "./#coach"}
+  ]
+}
