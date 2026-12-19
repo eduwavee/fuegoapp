@@ -380,74 +380,197 @@ Seguridad (no negociable aunque te lo pida):
 DATOS ACTUALES:
 ${ctxText()}`;
 }
+/* ---------- IA: Claude o Gemini ---------- */
 const SDK='https://cdn.jsdelivr.net/npm/@anthropic-ai/sdk@1.17.0/+esm';
-const KEY='fuego.key',MODEL='fuego.model';
+const PN={claude:'Claude',gemini:'Gemini'};
+const ls=(k,d='')=>{try{return localStorage.getItem(k)??d}catch{return d}};
+const lsSet=(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch{}};
+const CFG={
+ key:p=>ls(p==='claude'?'fuego.key':'fuego.gkey'),
+ model:p=>p==='claude'?ls('fuego.model','claude-opus-5-5'):ls('fuego.gmodel','gemini-3.5-flash-lite'),
+ prov:()=>ls('fuego.prov',ls('fuego.key')?'claude':(ls('fuego.gkey')?'gemini':'claude')),
+ auto:()=>ls('fuego.auto','1')==='1'
+};
+const hasKey=p=>!!CFG.key(p);
+const anyKey=()=>hasKey('claude')||hasKey('gemini');
+class AIErr extends Error{constructor(prov,kind,status){super(kind);this.prov=prov;this.kind=kind;this.status=status}}
+const textOf=m=>(m?.content||[]).filter(b=>b.type==='text').map(b=>b.text).join('');
+const parseJSON=t=>{try{return JSON.parse(t)}catch{const a=t.indexOf('{'),b=t.lastIndexOf('}');if(a<0||b<a)throw new AIErr('','parse');try{return JSON.parse(t.slice(a,b+1))}catch{throw new AIErr('','parse')}}};
+
+/* Claude */
 let A=null,client=null,clientKey='';
-const getKey=()=>{try{return localStorage.getItem(KEY)||''}catch{return ''}};
-const getModel=()=>{try{return localStorage.getItem(MODEL)||'claude-opus-5-5'}catch{return 'claude-opus-5-5'}};
-async function ai(){
- const k=getKey();if(!k)return null;
- if(!A)A=(await import(SDK)).default;
+async function claudeClient(){
+ const k=CFG.key('claude');
+ try{if(!A)A=(await import(SDK)).default}catch{throw new AIErr('claude','net')}
  if(!client||clientKey!==k){client=new A({apiKey:k,dangerouslyAllowBrowser:true});clientKey=k}
  return client;
 }
-function reqBase(effort){
- const model=getModel(),b={model,output_config:{effort}};
+function claudeErr(e){
+ if(e instanceof AIErr)return e;
+ if(A){
+  if(e instanceof A.APIUserAbortError)return new AIErr('claude','abort');
+  if(e instanceof A.AuthenticationError)return new AIErr('claude','auth',401);
+  if(e instanceof A.PermissionDeniedError)return new AIErr('claude','billing',403);
+  if(e instanceof A.RateLimitError)return new AIErr('claude','quota',429);
+  if(e instanceof A.BadRequestError)return new AIErr('claude','billing',400);
+  if(e instanceof A.APIConnectionError)return new AIErr('claude','net');
+  if(e instanceof A.APIError)return new AIErr('claude','server',e.status);
+ }
+ return new AIErr('claude','server');
+}
+function claudeBase(effort){
+ const model=CFG.model('claude'),b={model,output_config:{effort}};
  if(!model.includes('haiku')){b.betas=['server-side-fallback-2026-07-01'];b.fallbacks='default'}
  return b;
 }
-const textOf=m=>(m?.content||[]).filter(b=>b.type==='text').map(b=>b.text).join('');
+const CLAUDE={
+ async chat({system,messages,onText,signal}){
+  try{
+   const c=await claudeClient();
+   const stream=c.beta.messages.stream({...claudeBase('low'),max_tokens:4000,system,messages},{signal});
+   stream.on('text',(_d,snap)=>onText(snap));
+   const msg=await stream.finalMessage();
+   if(msg.stop_reason==='refusal')throw new AIErr('claude','refused');
+   return {text:textOf(msg),max:msg.stop_reason==='max_tokens'};
+  }catch(e){throw claudeErr(e)}
+ },
+ async json({system,prompt,schema,images,signal}){
+  try{
+   const c=await claudeClient();
+   const content=images?.length?[...images.map(d=>({type:'image',source:{type:'base64',media_type:'image/jpeg',data:d}})),{type:'text',text:prompt}]:prompt;
+   const b=claudeBase('medium');b.output_config.format={type:'json_schema',schema};
+   const msg=await c.beta.messages.create({...b,max_tokens:16000,...(system?{system}:{}),messages:[{role:'user',content}]},{signal});
+   if(msg.stop_reason==='refusal')throw new AIErr('claude','refused');
+   return parseJSON(textOf(msg));
+  }catch(e){throw claudeErr(e)}
+ },
+ async test(){try{const c=await claudeClient();await c.models.retrieve(CFG.model('claude'))}catch(e){throw claudeErr(e)}}
+};
+
+/* Gemini (REST) */
+const GBASE='https://generativelanguage.googleapis.com/v1beta/models/';
+async function gFetch(url,init,signal){
+ let r;
+ try{r=await fetch(url,{...init,signal,headers:{'content-type':'application/json','x-goog-api-key':CFG.key('gemini')}})}
+ catch(e){throw new AIErr('gemini',signal?.aborted?'abort':'net')}
+ if(r.ok)return r;
+ let j={};try{j=(await r.json())?.error||{}}catch{}
+ const reason=(j.details||[]).map(d=>d.reason).find(Boolean)||'';
+ const kind=reason==='API_KEY_INVALID'||r.status===401?'auth':r.status===429?'quota':(r.status===403||j.status==='FAILED_PRECONDITION')?'billing':r.status>=500?'server':'bad';
+ throw new AIErr('gemini',kind,r.status);
+}
+const stripAP=o=>Array.isArray(o)?o.map(stripAP):(o&&typeof o==='object')?Object.fromEntries(Object.entries(o).filter(([k])=>k!=='additionalProperties').map(([k,v])=>[k,stripAP(v)])):o;
+function gContents(messages){
+ const out=[];
+ for(const m of messages){const role=m.role==='assistant'?'model':'user';const parts=Array.isArray(m.parts)?m.parts:[{text:m.content}];const last=out[out.length-1];if(last&&last.role===role)last.parts.push(...parts);else out.push({role,parts:[...parts]})}
+ return out;
+}
+const gText=c=>(c?.content?.parts||[]).filter(p=>p.text&&!p.thought).map(p=>p.text).join('');
+const BLOCK=['SAFETY','PROHIBITED_CONTENT','BLOCKLIST','SPII','RECITATION','IMAGE_SAFETY'];
+const GEMINI={
+ async chat({system,messages,onText,signal}){
+  const body={systemInstruction:{parts:[{text:system}]},contents:gContents(messages),generationConfig:{maxOutputTokens:8192,thinkingConfig:{thinkingLevel:'LOW'}}};
+  const r=await gFetch(GBASE+encodeURIComponent(CFG.model('gemini'))+':streamGenerateContent?alt=sse',{method:'POST',body:JSON.stringify(body)},signal);
+  const rd=r.body.getReader(),dec=new TextDecoder();let buf='',text='',fin='';
+  try{
+   for(;;){
+    const {done,value}=await rd.read();if(done)break;
+    buf+=dec.decode(value,{stream:true});let i;
+    while((i=buf.indexOf('\n'))>=0){
+     const line=buf.slice(0,i).trim();buf=buf.slice(i+1);
+     if(!line.startsWith('data:'))continue;
+     let j;try{j=JSON.parse(line.slice(5))}catch{continue}
+     if(j.promptFeedback?.blockReason)fin='SAFETY';
+     const c=j.candidates?.[0];const t=gText(c);
+     if(t){text+=t;onText(text)}
+     if(c?.finishReason)fin=c.finishReason;
+    }
+   }
+  }catch(e){throw new AIErr('gemini',signal?.aborted?'abort':'net')}
+  if(!text&&BLOCK.includes(fin))throw new AIErr('gemini','refused');
+  if(!text)throw new AIErr('gemini','server');
+  return {text,max:fin==='MAX_TOKENS'};
+ },
+ async json({system,prompt,schema,images,signal}){
+  const parts=[...(images||[]).map(d=>({inlineData:{mimeType:'image/jpeg',data:d}})),{text:prompt}];
+  const body={contents:[{role:'user',parts}],generationConfig:{responseMimeType:'application/json',responseJsonSchema:stripAP(schema),maxOutputTokens:16000,thinkingConfig:{thinkingLevel:'MEDIUM'}}};
+  if(system)body.systemInstruction={parts:[{text:system}]};
+  const r=await gFetch(GBASE+encodeURIComponent(CFG.model('gemini'))+':generateContent',{method:'POST',body:JSON.stringify(body)},signal);
+  const j=await r.json();const c=j.candidates?.[0];const t=gText(c);
+  if(!t&&(j.promptFeedback?.blockReason||BLOCK.includes(c?.finishReason)))throw new AIErr('gemini','refused');
+  return parseJSON(t);
+ },
+ async test(){await gFetch(GBASE+encodeURIComponent(CFG.model('gemini')),{method:'GET'})}
+};
+const PROV={claude:CLAUDE,gemini:GEMINI};
+
+/* elegir proveedor, con cambio automático si se acaban los créditos */
+let switchedNote=false;
+async function runAI(fn,signal){
+ const first=CFG.prov(),other=first==='claude'?'gemini':'claude';
+ const order=[first];if(CFG.auto())order.push(other);
+ let last=null;
+ for(const p of order){
+  if(!hasKey(p))continue;
+  try{
+   const r=await fn(PROV[p],p);
+   if(p!==first&&last&&!switchedNote){switchedNote=true;toast(`${PN[first]}: ${errMsg(last)} Usé ${PN[p]}.`)}
+   return r;
+  }catch(e){
+   const err=e instanceof AIErr?e:new AIErr(p,'server');err.prov=err.prov||p;
+   if(err.kind==='abort'||signal?.aborted)throw err;
+   last=err;
+   if(!['quota','billing','server'].includes(err.kind))throw err;
+  }
+ }
+ throw last||new AIErr(first,'nokey');
+}
 function errMsg(e){
- if(e?.refused)return 'Eso no lo puedo responder así. Pregúntalo de otra forma.';
- if(!A)return 'No pude cargar el coach. Revisa tu conexión a internet.';
- if(e instanceof A.AuthenticationError)return 'Tu API key no es válida. Revísala en Perfil.';
- if(e instanceof A.PermissionDeniedError)return 'Tu API key no tiene permiso para usar ese modelo.';
- if(e instanceof A.RateLimitError)return 'Demasiadas solicitudes seguidas. Espera un momento.';
- if(e instanceof A.BadRequestError)return 'La API rechazó la solicitud. Revisa que tu cuenta tenga crédito.';
- if(e instanceof A.APIConnectionError)return 'Sin conexión. El coach necesita internet.';
- if(e instanceof A.APIError)return `El servicio falló (${e.status||'?'}). Intenta otra vez.`;
- if(e instanceof SyntaxError)return 'No me salió bien la respuesta. Dale otra vez.';
- return 'Algo falló. Intenta otra vez.';
+ const n=PN[e?.prov]||'La IA';
+ return ({
+  nokey:'Pon tu API key de Claude o Gemini en Perfil para usar el coach.',
+  auth:`la API key de ${n} no es válida. Revísala en Perfil.`,
+  quota:`${n} se quedó sin créditos o llegó a su límite de uso.`,
+  billing:`${n} rechazó la solicitud: revisa tu saldo o la facturación.`,
+  net:'Sin conexión. El coach necesita internet.',
+  refused:'Eso no lo puedo responder así. Pregúntalo de otra forma.',
+  parse:'No me salió bien la respuesta. Dale otra vez.',
+  bad:`${n} rechazó la solicitud. Intenta otra vez.`,
+  server:`${n} falló. Intenta otra vez.`
+ })[e?.kind]||'Algo falló. Intenta otra vez.';
 }
-const isAbort=e=>A&&e instanceof A.APIUserAbortError;
+const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
+const showErr=e=>{if(e?.kind!=='abort')toast(cap(errMsg(e)))};
 function busy(on){S.busy=on;$('#b-send').disabled=on;$('#b-stop').hidden=!on;$('#b-desc').disabled=on;document.querySelectorAll('#quick .chip').forEach(b=>b.disabled=on)}
-function noKey(){toast('Pon tu API key de Claude en Perfil para usar el coach.')}
-function updateAI(){const k=getKey();$('#photo-wrap').hidden=!k;$('#ai-note').hidden=!!k;$('#ai-key').placeholder=k?`Guardada, termina en ${k.slice(-4)}`:'sk-ant-…';$('#ai-model').value=getModel()}
-function pushChat(m){const ms=[...chats(),{...m,ts:Date.now()}].slice(-40);put('chat',{msgs:ms})}
-async function aiJSON(system,prompt,schema,images,signal){
- const c=await ai();
- const content=images?.length?[...images.map(d=>({type:'image',source:{type:'base64',media_type:'image/jpeg',data:d}})),{type:'text',text:prompt}]:prompt;
- const b=reqBase('medium');b.output_config.format={type:'json_schema',schema};
- const msg=await c.beta.messages.create({...b,max_tokens:16000,...(system?{system}:{}),messages:[{role:'user',content}]},signal?{signal}:undefined);
- if(msg.stop_reason==='refusal')throw {refused:true};
- return JSON.parse(textOf(msg));
+function noKey(){toast(errMsg({kind:'nokey'}))}
+function updateAI(){
+ const k=anyKey();$('#photo-wrap').hidden=!k;$('#ai-note').hidden=k;
+ for(const p of ['claude','gemini']){const v=CFG.key(p),el=$(p==='claude'?'#ai-key':'#ai-gkey');el.placeholder=v?`Guardada, termina en ${v.slice(-4)}`:(p==='claude'?'sk-ant-…':'AIza…')}
+ $('#ai-model').value=CFG.model('claude');$('#ai-gmodel').value=CFG.model('gemini');$('#ai-prov').value=CFG.prov();$('#ai-auto').checked=CFG.auto();
 }
+function pushChat(m){const ms=[...chats(),{...m,ts:Date.now()}].slice(-40);put('chat',{msgs:ms})}
 async function ask(text){
  text=String(text||'').trim();if(!text||S.busy)return;
- if(!getKey()){noKey();return}
+ if(!anyKey()){noKey();return}
  if(location.hash!=='#coach')location.hash='#coach';
  pushChat({r:'u',t:text});
  const hist=chats().slice(-14).map(m=>({role:m.r==='u'?'user':'assistant',content:m.menu?m.t+'\n(Propuse este menú: '+m.menu.map(x=>`${x.name} ${x.kcal} kcal`).join('; ')+')':m.t}));
  while(hist.length&&hist[0].role!=='user')hist.shift();
  const live=$('#live');live.hidden=false;live.textContent='Pensando…';window.scrollTo(0,document.body.scrollHeight);
- busy(true);let got=false;
+ const ctl=new AbortController();S.ctl=ctl;busy(true);let partial='';
  try{
-  const c=await ai();
-  const stream=c.beta.messages.stream({...reqBase('low'),max_tokens:4000,system:rules(),messages:hist});
-  S.ctl={abort:()=>stream.abort()};
-  stream.on('text',(_d,snap)=>{got=true;live.textContent=snap});
-  const msg=await stream.finalMessage();
-  if(msg.stop_reason==='refusal')toast(errMsg({refused:true}));
-  else pushChat({r:'a',t:textOf(msg)+(msg.stop_reason==='max_tokens'?'\n\n(Se cortó. Pídeme que siga.)':'')});
+  const system=rules();
+  const r=await runAI(P=>{partial='';live.textContent='Pensando…';return P.chat({system,messages:hist,signal:ctl.signal,onText:t=>{partial=t;live.textContent=t}})},ctl.signal);
+  pushChat({r:'a',t:r.text+(r.max?'\n\n(Se cortó. Pídeme que siga.)':'')});
  }catch(e){
-  if(got&&live.textContent)pushChat({r:'a',t:live.textContent+'\n\n(Interrumpido)'});
-  if(!isAbort(e))toast(errMsg(e));
+  if(partial)pushChat({r:'a',t:partial+'\n\n(Interrumpido)'});
+  showErr(e);
  }finally{live.hidden=true;busy(false);S.ctl=null;window.scrollTo(0,document.body.scrollHeight)}
 }
 const MENU_SCHEMA={type:'object',additionalProperties:false,required:['intro','meals'],properties:{intro:{type:'string'},meals:{type:'array',items:{type:'object',additionalProperties:false,required:['meal','time','name','items','kcal','p','c','f','how'],properties:{meal:{type:'string',enum:['rompe','comida','cena','snack']},time:{type:'string'},name:{type:'string'},items:{type:'array',items:{type:'string'}},kcal:{type:'integer'},p:{type:'integer'},c:{type:'integer'},f:{type:'integer'},how:{type:'string'}}}}}};
 const EST_SCHEMA={type:'object',additionalProperties:false,required:['items','note'],properties:{items:{type:'array',items:{type:'object',additionalProperties:false,required:['name','portion','kcal','p','c','f'],properties:{name:{type:'string'},portion:{type:'string'},kcal:{type:'integer'},p:{type:'number'},c:{type:'number'},f:{type:'number'}}}},note:{type:'string'}}};
 async function menu(){
- if(S.busy)return;if(!getKey()){noKey();return}
+ if(S.busy)return;if(!anyKey()){noKey();return}
  const p=prof(),c=calc(p);if(!c){location.hash='#perfil';toast('Llena tu perfil para que el menú cuadre con tu meta.');return}
  if(location.hash!=='#coach')location.hash='#coach';
  const t=totals(day()),g=goalToday(),rem=Math.max(0,g-t.k),f=fastInfo();
@@ -455,13 +578,15 @@ async function menu(){
  pushChat({r:'u',t:'Ármame el menú de hoy'});
  const live=$('#live');live.hidden=false;live.textContent='Armando tu menú…';window.scrollTo(0,document.body.scrollHeight);
  const ctl=new AbortController();S.ctl=ctl;busy(true);
- const task=`Arma el menú para lo que resta de hoy. Le quedan ${fmt(rem)} kcal y ${fmt(Math.max(0,c.prot-t.p))} g de proteína. Su ventana de comida es de ${hhmm(f.ws)} a ${hhmm(we)}; reparte en 2 o 3 comidas dentro de esa ventana (si ya comió, solo las que faltan; si quedan menos de 350 kcal, propone un solo snack alto en proteína). Que la suma quede a ±80 kcal de lo que le queda. Prioriza proteína, verduras y saciedad. Ingredientes fáciles de conseguir en México, recetas rápidas y baratas. Respeta lo que no come. En "intro" escribe 1 o 2 frases con tu personalidad; en "items" las cantidades concretas; en "how" la preparación en 1 o 2 frases.`;
+ const task=`Arma el menú para lo que resta de hoy. Le quedan ${fmt(rem)} kcal y ${fmt(Math.max(0,c.prot-t.p))} g de proteína. Su ventana de comida es de ${hhmm(f.ws)} a ${hhmm(we)}; reparte en 2 o 3 comidas dentro de esa ventana (si ya comió, solo las que faltan; si quedan menos de 350 kcal, propone un solo snack alto en proteína). Que la suma quede a ±80 kcal de lo que le queda. Prioriza proteína, verduras y saciedad. Ingredientes fáciles de conseguir en México, recetas rápidas y baratas. Respeta lo que no come. Responde en JSON: en "intro" 1 o 2 frases con tu personalidad; en "meals" cada comida con "meal" (rompe, comida, cena o snack), "time" (HH:MM), "name", "items" con cantidades concretas, "kcal", "p", "c", "f" en gramos y "how" con la preparación en 1 o 2 frases.`;
  try{
-  const r=await aiJSON(rules(),task,MENU_SCHEMA,null,ctl.signal);
+  const system=rules();
+  const r=await runAI(P=>P.json({system,prompt:task,schema:MENU_SCHEMA,signal:ctl.signal}),ctl.signal);
   const meals=(Array.isArray(r?.meals)?r.meals:[]).slice(0,5).map(x=>({meal:String(x.meal||'comida'),time:String(x.time||'').slice(0,5),name:String(x.name||'Plato').slice(0,80),items:(Array.isArray(x.items)?x.items:[]).slice(0,8).map(s=>String(s).slice(0,90)),kcal:Math.round(+x.kcal||0),p:Math.round(+x.p||0),c:Math.round(+x.c||0),f:Math.round(+x.f||0),how:String(x.how||'').slice(0,240)}));
+  if(!meals.length)throw new AIErr(CFG.prov(),'parse');
   const sum=meals.reduce((a,m)=>a+m.kcal,0);
   pushChat({r:'a',t:String(r?.intro||'Aquí va tu menú.')+`\n\nTotal: ${fmt(sum)} kcal de las ${fmt(rem)} que te quedan.`,menu:meals});
- }catch(e){if(!isAbort(e))toast(errMsg(e))}
+ }catch(e){showErr(e)}
  finally{live.hidden=true;busy(false);S.ctl=null;window.scrollTo(0,document.body.scrollHeight)}
 }
 async function toJpeg(file){
@@ -475,20 +600,20 @@ async function toJpeg(file){
  }finally{URL.revokeObjectURL(url)}
 }
 async function estimate(photo){
- if(S.busy)return;if(!getKey()){noKey();return}
+ if(S.busy)return;if(!anyKey()){noKey();return}
  const desc=$('#desc').value.trim();
  if(!desc&&!photo){toast('Describe lo que comiste.');return}
  $('#est').innerHTML='<p class="sm mut">Calculando…</p>';busy(true);
- const prompt=`Eres nutriólogo experto en comida mexicana y latinoamericana. Estima calorías y macros de lo que comió la persona${photo?' (te paso una foto del plato; estima porciones por lo que ves)':''}. Separa cada alimento o bebida. Si una cantidad no está clara, asume una porción típica y dila en "portion". No inventes cosas que no se mencionan ni se ven. En "note", una frase sobre qué tan precisa es la estimación o qué conviene precisar.
+ const prompt=`Eres nutriólogo experto en comida mexicana y latinoamericana. Estima calorías y macros de lo que comió la persona${photo?' (te paso una foto del plato; estima porciones por lo que ves)':''}. Separa cada alimento o bebida. Si una cantidad no está clara, asume una porción típica y dila en "portion". No inventes cosas que no se mencionan ni se ven. Responde en JSON: "items" con "name", "portion", "kcal", "p", "c", "f" (gramos), y "note" con una frase sobre qué tan precisa es la estimación o qué conviene precisar.
 ${desc?'Descripción: '+desc:''}`;
  try{
   let imgs=null;
   if(photo){try{imgs=[await toJpeg(photo)]}catch{toast('No pude leer esa foto. Prueba con otra.');$('#est').innerHTML='';return}}
-  const r=await aiJSON(null,prompt,EST_SCHEMA,imgs);
+  const r=await runAI(P=>P.json({system:null,prompt,schema:EST_SCHEMA,images:imgs}));
   S.est=(Array.isArray(r?.items)?r.items:[]).slice(0,12).map(x=>({n:String(x.name||'Alimento').slice(0,80),q:String(x.portion||'').slice(0,60),k:Math.round(+x.kcal||0),p:+x.p||0,c:+x.c||0,f:+x.f||0}));
   S.estNote=String(r?.note||'').slice(0,200);
   if(!S.est.length)$('#est').innerHTML='<p class="sm mut">No identifiqué alimentos. Descríbelo con más detalle.</p>';else renderEst();
- }catch(e){$('#est').innerHTML='';toast(errMsg(e))}
+ }catch(e){$('#est').innerHTML='';showErr(e)}
  finally{busy(false);$('#photo').value=''}
 }
 $('#b-desc').addEventListener('click',()=>estimate(null));
@@ -504,15 +629,17 @@ try{navigator.storage?.persist?.()}catch{}
 addEventListener('storage',e=>{if(e.key===LS){S.docs=lsLoad();render()}});
 $('#f-key').addEventListener('submit',async e=>{
  e.preventDefault();
- const k=$('#ai-key').value.trim();
- try{if(k)localStorage.setItem(KEY,k);localStorage.setItem(MODEL,$('#ai-model').value)}catch{}
- $('#ai-key').value='';updateAI();
- if(!getKey()){$('#ai-msg').textContent='Falta la API key.';return}
+ const ck=$('#ai-key').value.trim(),gk=$('#ai-gkey').value.trim();
+ if(ck)lsSet('fuego.key',ck);if(gk)lsSet('fuego.gkey',gk);
+ lsSet('fuego.model',$('#ai-model').value);lsSet('fuego.gmodel',$('#ai-gmodel').value);lsSet('fuego.prov',$('#ai-prov').value);lsSet('fuego.auto',$('#ai-auto').checked?'1':'0');
+ $('#ai-key').value='';$('#ai-gkey').value='';client=null;switchedNote=false;updateAI();
+ if(!anyKey()){$('#ai-msg').textContent='Falta al menos una API key.';return}
  $('#ai-msg').textContent='Probando…';
- try{const c=await ai();await c.models.retrieve(getModel());$('#ai-msg').textContent='Listo, tu coach está conectado.'}
- catch(err){$('#ai-msg').textContent=errMsg(err)}
+ const res=[];
+ for(const p of ['claude','gemini'])if(hasKey(p)){try{await PROV[p].test();res.push(`${PN[p]}: conectado`)}catch(err){res.push(`${PN[p]}: ${errMsg(err)}`)}}
+ $('#ai-msg').textContent=res.join(' · ');
 });
-$('#b-key-del').addEventListener('click',()=>{try{localStorage.removeItem(KEY)}catch{}client=null;updateAI();$('#ai-msg').textContent='Key borrada de este teléfono.'});
+$('#b-key-del').addEventListener('click',()=>{lsSet('fuego.key',null);lsSet('fuego.gkey',null);client=null;updateAI();$('#ai-msg').textContent='Keys borradas de este teléfono.'});
 $('#b-export').addEventListener('click',()=>{
  const blob=new Blob([JSON.stringify({app:'fuego',v:1,at:new Date().toISOString(),docs:S.docs})],{type:'application/json'});
  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`fuego-respaldo-${dkey()}.json`;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);

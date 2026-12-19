@@ -303,7 +303,7 @@ nav a[aria-current=page]{background:#fff;color:var(--red2)}
     <button class="btn r" id="b-send" type="submit">Enviar</button>
     <button class="btn gh" id="b-stop" type="button" hidden>Parar</button>
    </form>
-   <p class="note" id="ai-note" hidden>Para hablar con tu coach, pon tu API key de Claude en <a href="#perfil">Perfil</a>.</p>
+   <p class="note" id="ai-note" hidden>Para hablar con tu coach, pon tu API key de Claude o de Gemini en <a href="#perfil">Perfil</a>.</p>
   </div>
  </div>
 </section>
@@ -382,11 +382,20 @@ nav a[aria-current=page]{background:#fff;color:var(--red2)}
    <p class="note" style="margin-top:12px">Cálculo con la fórmula Mifflin-St Jeor. El piso de seguridad no deja que tu meta baje de 1,500 kcal (hombres) o 1,200 kcal (mujeres), ni del 85 % de tu metabolismo basal. Si tienes diabetes, tomas medicamentos, estás embarazada o tienes historial de trastornos alimentarios, valida el ayuno y el déficit con tu médico.</p>
    <div class="card" style="margin-top:20px" id="ai-card">
     <h3>Coach con IA</h3>
-    <p class="sm" style="margin:6px 0 12px">El coach usa tu propia API key de Claude y cobra por uso (con charla diaria normal son centavos de dólar al día). Créala en <a href="https://platform.claude.com/" target="_blank" rel="noopener">platform.claude.com</a> (sección API keys), ponle un límite de gasto y pégala aquí. Se guarda solo en este teléfono.</p>
+    <p class="sm" style="margin:6px 0 12px">El coach usa tu propia API key de Claude o de Gemini y cobra por uso. Pon una o las dos; se guardan solo en este teléfono. Ponle un límite de gasto a cada key.</p>
     <form id="f-key" class="cols">
-     <label for="ai-key" style="grid-column:1/-1">API key<input type="password" id="ai-key" autocomplete="off" placeholder="sk-ant-…"></label>
-     <label for="ai-model" style="grid-column:1/-1">Modelo<select id="ai-model"><option value="claude-opus-5-5">Opus 5.5: el mejor coach</option><option value="claude-sonnet-5-5">Sonnet 5.5: más barato</option><option value="claude-haiku-5-5">Haiku 5.5: el más barato y rápido</option></select></label>
-     <div class="inline" style="grid-column:1/-1"><button class="btn" type="submit">Guardar</button><button class="btn gh" type="button" id="b-key-del">Quitar key</button><span class="sm mut" id="ai-msg"></span></div>
+     <label for="ai-prov">Usar<select id="ai-prov"><option value="claude">Claude</option><option value="gemini">Gemini</option></select></label>
+     <label for="ai-auto" style="flex-direction:row;display:flex;align-items:center;gap:10px;color:var(--ink);font-size:15px"><input type="checkbox" id="ai-auto" style="width:24px;min-height:24px;height:24px;flex:none" checked>Si se le acaban los créditos, usar el otro</label>
+     <h4 style="grid-column:1/-1;margin:10px 0 0;font-size:17px">Claude</h4>
+     <p class="sm mut" style="grid-column:1/-1;margin:0">Key en <a href="https://platform.claude.com/" target="_blank" rel="noopener">platform.claude.com</a>, sección API keys.</p>
+     <label for="ai-key">API key<input type="password" id="ai-key" autocomplete="off" placeholder="sk-ant-…"></label>
+     <label for="ai-model">Modelo<select id="ai-model"><option value="claude-opus-5-5">Opus 5.5: el mejor coach</option><option value="claude-sonnet-5-5">Sonnet 5.5: intermedio</option><option value="claude-haiku-5-5">Haiku 5.5: el más barato</option></select></label>
+     <h4 style="grid-column:1/-1;margin:10px 0 0;font-size:17px">Gemini</h4>
+     <p class="sm mut" style="grid-column:1/-1;margin:0">Key en <a href="https://aistudio.google.com/" target="_blank" rel="noopener">aistudio.google.com</a>, sección Get API key. Ahí también reclamas los créditos de tu suscripción.</p>
+     <label for="ai-gkey">API key<input type="password" id="ai-gkey" autocomplete="off" placeholder="AIza…"></label>
+     <label for="ai-gmodel">Modelo<select id="ai-gmodel"><option value="gemini-3.5-flash-lite">3.5 Flash-Lite: el más barato</option><option value="gemini-3.8-flash">3.8 Flash: más listo</option></select></label>
+     <div class="inline" style="grid-column:1/-1"><button class="btn" type="submit">Guardar y probar</button><button class="btn gh" type="button" id="b-key-del">Borrar keys</button></div>
+     <p class="sm" id="ai-msg" style="grid-column:1/-1;margin:0"></p>
     </form>
    </div>
    <div class="card">

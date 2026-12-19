@@ -9,10 +9,14 @@ Contador de calorías, ayuno intermitente y coach con IA de personalidad marcada
 - **Entreno**, **Progreso** (peso, calorías y ayunos) y **Perfil** (meta calculada con Mifflin-St Jeor, con un piso de seguridad).
 
 ## Datos y privacidad
-Todo se guarda en el navegador del teléfono (localStorage). Nada se sube a ningún servidor salvo los mensajes al coach, que van directo a la API de Claude con tu propia API key. Descarga un respaldo desde Perfil de vez en cuando.
+Todo se guarda en el navegador del teléfono (localStorage). Nada se sube a ningún servidor salvo los mensajes al coach, que van directo a la API de Claude o de Gemini con tu propia API key. Descarga un respaldo desde Perfil de vez en cuando.
 
 ## Coach con IA
-Crea una API key en platform.claude.com, ponle un límite de gasto y pégala en **Perfil → Coach con IA**.
+Funciona con **Claude** o con **Gemini**, con tu propia API key. En **Perfil → Coach con IA** eliges cuál usar; si al elegido se le acaban los créditos, la app puede cambiar sola al otro.
+- Claude: key en platform.claude.com (modelos Opus 5.5, Sonnet 5.5 o Haiku 5.5).
+- Gemini: key en aistudio.google.com (modelos 3.5 Flash-Lite o 3.8 Flash). Ahí también se reclaman los créditos de una suscripción de Google AI.
+
+Las keys se guardan solo en el navegador del teléfono. Ponle un límite de gasto a cada una.
 
 ## Correr en local
 ```
